@@ -17,26 +17,21 @@ jobs:
           mkdir -p /tmp/extract
           unzip -q makefun-botarena-repo.zip -d /tmp/extract
           rm -rf /tmp/extract/__MACOSX
-          find /tmp/extract -maxdepth 2 -print | sort
-          SRC=/tmp/extract
-          count=$(find "$SRC" -mindepth 1 -maxdepth 1 | wc -l)
-          if [ "$count" -ne 16 ]; then
-            only=$(find "$SRC" -mindepth 1 -maxdepth 1 -type d)
-            if [ "$(printf '%s\n' "$only" | wc -l)" -eq 1 ] && [ -n "$only" ]; then
-              SRC="$only"
-            fi
-          fi
-          count=$(find "$SRC" -mindepth 1 -maxdepth 1 | wc -l)
-          echo "SRC=$SRC count=$count"
-          ls -la "$SRC"
-          test "$count" -eq 16
+          find /tmp/extract -mindepth 1 -print | sort
+          total=$(find /tmp/extract -mindepth 1 | wc -l)
+          root=$(find /tmp/extract -mindepth 1 -maxdepth 1 | wc -l)
+          echo "total=$total root=$root"
+          test "$total" -eq 16
+          test "$root" -eq 9
           find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
-          cp -a "$SRC"/. .
+          cp -a /tmp/extract/. .
           rm -rf .github makefun-botarena-repo.zip
-          ls -la
-          final=$(find . -mindepth 1 -maxdepth 1 ! -name .git | wc -l)
-          echo "final=$final"
-          test "$final" -eq 16
+          find . -path ./.git -prune -o -mindepth 1 -print | sort
+          final_total=$(find . -path ./.git -prune -o -mindepth 1 -print | wc -l)
+          final_root=$(find . -mindepth 1 -maxdepth 1 ! -name .git | wc -l)
+          echo "final_total=$final_total final_root=$final_root"
+          test "$final_total" -eq 16
+          test "$final_root" -eq 9
           test ! -e .github
           test ! -e makefun-botarena-repo.zip
       - name: Commit hasil
