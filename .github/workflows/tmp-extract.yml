@@ -1,0 +1,49 @@
+name: tmp-extract
+on:
+  push:
+    paths:
+      - '.github/workflows/tmp-extract.yml'
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ekstrak arsip ke root
+        run: |
+          set -eux
+          rm -rf /tmp/extract
+          mkdir -p /tmp/extract
+          unzip -q makefun-botarena-repo.zip -d /tmp/extract
+          rm -rf /tmp/extract/__MACOSX
+          find /tmp/extract -maxdepth 2 -print | sort
+          SRC=/tmp/extract
+          count=$(find "$SRC" -mindepth 1 -maxdepth 1 | wc -l)
+          if [ "$count" -ne 16 ]; then
+            only=$(find "$SRC" -mindepth 1 -maxdepth 1 -type d)
+            if [ "$(printf '%s\n' "$only" | wc -l)" -eq 1 ] && [ -n "$only" ]; then
+              SRC="$only"
+            fi
+          fi
+          count=$(find "$SRC" -mindepth 1 -maxdepth 1 | wc -l)
+          echo "SRC=$SRC count=$count"
+          ls -la "$SRC"
+          test "$count" -eq 16
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -a "$SRC"/. .
+          rm -rf .github makefun-botarena-repo.zip
+          ls -la
+          final=$(find . -mindepth 1 -maxdepth 1 ! -name .git | wc -l)
+          echo "final=$final"
+          test "$final" -eq 16
+          test ! -e .github
+          test ! -e makefun-botarena-repo.zip
+      - name: Commit hasil
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Update BotArena dari arsip perbaikan"
+          git push
